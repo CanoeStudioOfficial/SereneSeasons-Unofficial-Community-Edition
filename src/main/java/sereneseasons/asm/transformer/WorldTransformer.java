@@ -22,25 +22,29 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import net.minecraft.launchwrapper.IClassTransformer;
-import sereneseasons.asm.ASMHelper;
-import sereneseasons.asm.ObfHelper;
+import sereneseasons.asm.SSASMHelper;
 
 public class WorldTransformer implements IClassTransformer
 {
-    private static final String[] GET_CELESTIAL_ANGLE_NAMES = { "getCelestialAngle", "func_72826_c", "c" };
-    private static final String[] GET_SUN_BRIGHTNESS_NAMES = { "getSunBrightness", "func_72971_b", "b" };
-    private static final String[] GET_STAR_BRIGHTNESS_NAMES = { "getStarBrightness", "func_72880_h", "g" };
-    private static final String[] CAN_SNOW_AT_NAMES = { "canSnowAt", "func_175708_f", "f" };
-    private static final String[] CAN_BLOCK_FREEZE_NAMES = { "canBlockFreeze", "func_175670_e", "e" };
-    private static final String[] IS_RAINING_AT_NAMES = { "isRainingAt", "func_175727_C", "C" };
-    private static final String[] GET_BIOME_NAMES = { "getBiome", "func_180494_b", "b" };
+    private static final String[] GET_CELESTIAL_ANGLE_NAMES = { "getCelestialAngle", "func_72826_c" };
+    private static final String[] GET_SUN_BRIGHTNESS_NAMES = { "getSunBrightness", "func_72971_b" };
+    private static final String[] GET_STAR_BRIGHTNESS_NAMES = { "getStarBrightness", "func_72880_h" };
+    private static final String[] CAN_SNOW_AT_NAMES = { "canSnowAt", "func_175708_f" };
+    private static final String[] CAN_BLOCK_FREEZE_NAMES = { "canBlockFreeze", "func_175670_e" };
+    private static final String[] IS_RAINING_AT_NAMES = { "isRainingAt", "func_175727_C" };
+    private static final String[] GET_BIOME_NAMES = { "getBiome", "func_180494_b" };
 
     private static final String WORLD = "net/minecraft/world/World";
-    private static final String WORLD_PROVIDER = "net/minecraft/world/WorldProvider";
     private static final String BLOCK_POS = "net/minecraft/util/math/BlockPos";
     private static final String BIOME = "net/minecraft/world/biome/Biome";
     private static final String SEASON_HELPER = "sereneseasons/season/SeasonASMHelper";
     private static final String CELESTIAL_ANGLE = "sereneseasons/season/SeasonalCelestialAngle";
+
+    private static final String CELESTIAL_ANGLE_DESC = "(Lnet/minecraft/world/World;F)F";
+    private static final String BRIGHTNESS_DESC = "(Lnet/minecraft/world/World;F)F";
+    private static final String SNOW_FREEZE_DESC = "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Z)Z";
+    private static final String RAINING_AT_DESC = "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z";
+    private static final String GET_BIOME_DESC = "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/world/biome/Biome;";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass)
@@ -49,13 +53,13 @@ public class WorldTransformer implements IClassTransformer
 
         if (transformedName.equals("net.minecraft.world.World"))
         {
-            return transformWorld(basicClass, !transformedName.equals(name));
+            return transformWorld(basicClass);
         }
 
         return basicClass;
     }
 
-    private byte[] transformWorld(byte[] bytes, boolean obfuscatedClass)
+    private byte[] transformWorld(byte[] bytes)
     {
         ClassNode classNode = new ClassNode();
         ClassReader classReader = new ClassReader(bytes);
@@ -65,47 +69,47 @@ public class WorldTransformer implements IClassTransformer
 
         for (MethodNode methodNode : classNode.methods)
         {
-            if (ASMHelper.methodEquals(methodNode, GET_CELESTIAL_ANGLE_NAMES, "(F)F"))
+            if (SSASMHelper.methodEquals(classNode.name, methodNode, GET_CELESTIAL_ANGLE_NAMES, "(F)F"))
             {
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.FLOAD, 1));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "calculateForWorld", ObfHelper.createMethodDescriptor(obfuscatedClass, "F", WORLD, "F"), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "calculateForWorld", CELESTIAL_ANGLE_DESC, false));
                 insnList.add(new InsnNode(Opcodes.FRETURN));
                 replaceMethod(methodNode, insnList);
 
                 successfulTransformations.add(methodNode.name + " " + methodNode.desc);
             }
-            else if (ASMHelper.methodEquals(methodNode, CAN_SNOW_AT_NAMES, ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", BLOCK_POS, "Z")))
+            else if (SSASMHelper.methodEquals(classNode.name, methodNode, CAN_SNOW_AT_NAMES, "(Lnet/minecraft/util/math/BlockPos;Z)Z"))
             {
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 1));
                 insnList.add(new VarInsnNode(Opcodes.ILOAD, 2));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "canSnowAtInSeason", ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", WORLD, BLOCK_POS, "Z"), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "canSnowAtInSeason", SNOW_FREEZE_DESC, false));
                 insnList.add(new InsnNode(Opcodes.IRETURN));
                 replaceMethod(methodNode, insnList);
 
                 successfulTransformations.add(methodNode.name + " " + methodNode.desc);
             }
-            else if (ASMHelper.methodEquals(methodNode, CAN_BLOCK_FREEZE_NAMES, ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", BLOCK_POS, "Z")))
+            else if (SSASMHelper.methodEquals(classNode.name, methodNode, CAN_BLOCK_FREEZE_NAMES, "(Lnet/minecraft/util/math/BlockPos;Z)Z"))
             {
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 1));
                 insnList.add(new VarInsnNode(Opcodes.ILOAD, 2));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "canBlockFreezeInSeason", ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", WORLD, BLOCK_POS, "Z"), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "canBlockFreezeInSeason", SNOW_FREEZE_DESC, false));
                 insnList.add(new InsnNode(Opcodes.IRETURN));
                 replaceMethod(methodNode, insnList);
 
                 successfulTransformations.add(methodNode.name + " " + methodNode.desc);
             }
-            else if (ASMHelper.methodEquals(methodNode, IS_RAINING_AT_NAMES, ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", BLOCK_POS)))
+            else if (SSASMHelper.methodEquals(classNode.name, methodNode, IS_RAINING_AT_NAMES, "(Lnet/minecraft/util/math/BlockPos;)Z"))
             {
-                MethodInsnNode invokeMethodNode = ASMHelper.getUniqueMethodInsnNode(methodNode, Opcodes.INVOKEVIRTUAL, ObfHelper.unmapType(obfuscatedClass, WORLD), GET_BIOME_NAMES, ObfHelper.createMethodDescriptor(obfuscatedClass, BIOME, BLOCK_POS));
+                MethodInsnNode invokeMethodNode = SSASMHelper.getUniqueMethodInsnNode(methodNode, Opcodes.INVOKEVIRTUAL, WORLD, GET_BIOME_NAMES, GET_BIOME_DESC);
 
-                AbstractInsnNode positionLoad = ASMHelper.getPreviousRealInstruction(invokeMethodNode);
-                AbstractInsnNode thisLoad = positionLoad == null ? null : ASMHelper.getPreviousRealInstruction(positionLoad);
+                AbstractInsnNode positionLoad = SSASMHelper.getPreviousRealInstruction(invokeMethodNode);
+                AbstractInsnNode thisLoad = positionLoad == null ? null : SSASMHelper.getPreviousRealInstruction(positionLoad);
 
                 if (!(thisLoad instanceof VarInsnNode) || thisLoad.getOpcode() != Opcodes.ALOAD)
                 {
@@ -115,29 +119,29 @@ public class WorldTransformer implements IClassTransformer
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 1));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "isRainingAtInSeason", ObfHelper.createMethodDescriptor(obfuscatedClass, "Z", WORLD, BLOCK_POS), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SEASON_HELPER, "isRainingAtInSeason", RAINING_AT_DESC, false));
                 insnList.add(new InsnNode(Opcodes.IRETURN));
 
                 methodNode.instructions.insertBefore(thisLoad, insnList);
-                ASMHelper.clearNextInstructions(methodNode, thisLoad);
+                SSASMHelper.clearNextInstructions(methodNode, thisLoad);
 
                 successfulTransformations.add(methodNode.name + " " + methodNode.desc);
             }
-            else if (ASMHelper.methodEquals(methodNode, GET_SUN_BRIGHTNESS_NAMES, "(F)F"))
+            else if (SSASMHelper.methodEquals(classNode.name, methodNode, GET_SUN_BRIGHTNESS_NAMES, "(F)F"))
             {
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.FLOAD, 1));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "applySunBrightnessForWorld", ObfHelper.createMethodDescriptor(obfuscatedClass, "F", WORLD, "F"), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "applySunBrightnessForWorld", BRIGHTNESS_DESC, false));
                 insnList.add(new InsnNode(Opcodes.FRETURN));
                 replaceMethod(methodNode, insnList);
             }
-            else if (ASMHelper.methodEquals(methodNode, GET_STAR_BRIGHTNESS_NAMES, "(F)F"))
+            else if (SSASMHelper.methodEquals(classNode.name, methodNode, GET_STAR_BRIGHTNESS_NAMES, "(F)F"))
             {
                 InsnList insnList = new InsnList();
                 insnList.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 insnList.add(new VarInsnNode(Opcodes.FLOAD, 1));
-                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "applyStarBrightnessForWorld", ObfHelper.createMethodDescriptor(obfuscatedClass, "F", WORLD, "F"), false));
+                insnList.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CELESTIAL_ANGLE, "applyStarBrightnessForWorld", BRIGHTNESS_DESC, false));
                 insnList.add(new InsnNode(Opcodes.FRETURN));
                 replaceMethod(methodNode, insnList);
             }

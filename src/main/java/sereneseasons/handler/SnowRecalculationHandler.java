@@ -7,6 +7,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -32,6 +33,8 @@ public class SnowRecalculationHandler {
     private static int recalculationCooldown = 0;
     private static final int RECALCULATION_INTERVAL = 200;
 
+    private static SubSeason lastSubSeason = null;
+
     @SubscribeEvent
     public void onTick(TickEvent.WorldTickEvent event) {
         if (event.type != Type.WORLD || event.side != Side.SERVER || event.phase != Phase.END) {
@@ -47,6 +50,16 @@ public class SnowRecalculationHandler {
             return;
         }
 
+        SubSeason subSeason = SeasonHelper.getSeasonState(world).getSubSeason();
+
+        // Recalculate every loaded chunk when the season changes. Only recalculating the chunks
+        // around players left the rest of the loaded world with the previous season's snow, so
+        // oceans only thawed/froze in a small square around the player.
+        if (subSeason != lastSubSeason) {
+            lastSubSeason = subSeason;
+            queueLoadedChunks(world);
+        }
+
         recalculationCooldown--;
         if (recalculationCooldown <= 0) {
             recalculationCooldown = RECALCULATION_INTERVAL;
@@ -58,12 +71,20 @@ public class SnowRecalculationHandler {
         }
 
         int processed = 0;
-        SubSeason subSeason = SeasonHelper.getSeasonState(world).getSubSeason();
+        int attempts = 0;
 
-        while (!recalculationQueue.isEmpty() && processed < 20) {
+        while (!recalculationQueue.isEmpty() && processed < 20 && attempts < 64) {
+            attempts++;
             Chunk chunk = recalculationQueue.poll();
 
-            if (!chunk.isLoaded() || !chunk.isPopulated()) {
+            if (!chunk.isLoaded()) {
+                continue;
+            }
+
+            // Chunks are queued as soon as they load, which can happen before they are populated.
+            // Keep them in the queue instead of dropping them so they still get recalculated.
+            if (!chunk.isPopulated()) {
+                recalculationQueue.offer(chunk);
                 continue;
             }
 
@@ -73,6 +94,18 @@ public class SnowRecalculationHandler {
                 processed++;
                 TimeStampsWorldSavedData.clearChunkTimeStamp(chunk);
             } else {
+                recalculationQueue.offer(chunk);
+            }
+        }
+    }
+
+    private void queueLoadedChunks(World world) {
+        if (!(world.getChunkProvider() instanceof ChunkProviderServer)) {
+            return;
+        }
+
+        for (Chunk chunk : ((ChunkProviderServer) world.getChunkProvider()).getLoadedChunks()) {
+            if (chunk.isLoaded() && chunk.isPopulated() && !recalculationQueue.contains(chunk)) {
                 recalculationQueue.offer(chunk);
             }
         }
