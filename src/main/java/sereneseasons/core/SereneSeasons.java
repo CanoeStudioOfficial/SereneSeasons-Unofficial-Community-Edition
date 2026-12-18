@@ -17,7 +17,7 @@ import sereneseasons.proxy.CommonProxy;
 
 import java.io.File;
 
-@Mod(modid = Tags.MOD_ID, version = Tags.VERSION, name = Tags.MOD_NAME, dependencies = "required-after:mixinbooter@[7.1,);")
+@Mod(modid = Tags.MOD_ID, version = Tags.VERSION, name = Tags.MOD_NAME)
 public class SereneSeasons
 {
     public static final String MOD_NAME = Tags.MOD_NAME;

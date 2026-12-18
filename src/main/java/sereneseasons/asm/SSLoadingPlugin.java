@@ -7,47 +7,39 @@
  ******************************************************************************/
 package sereneseasons.asm;
 
-import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
-import zone.rong.mixinbooter.IEarlyMixinLoader;
-
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
+import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
+
 @IFMLLoadingPlugin.Name("SSLoadingPlugin")
-public class SSLoadingPlugin implements IFMLLoadingPlugin, IEarlyMixinLoader {
-
-
-
-    private static final List<String> MIXIN_CONFIGS = Collections.singletonList("mixins.sereneseasons.json");
-
+public class SSLoadingPlugin implements IFMLLoadingPlugin
+{
     @Override
-    public List<String> getMixinConfigs() {
-        return MIXIN_CONFIGS;
+    public String[] getASMTransformerClass()
+    {
+        return new String[] { "sereneseasons.asm.transformer.EntityRendererTransformer", "sereneseasons.asm.transformer.WorldTransformer" };
     }
 
     @Override
-    public boolean shouldMixinConfigQueue(String mixinConfig) {
-
-        return true;
+    public String getModContainerClass()
+    {
+        return null;
     }
 
     @Override
-    public String[] getASMTransformerClass() {
-
-
-        return new String[0];
+    public String getSetupClass()
+    {
+        return null;
     }
 
     @Override
-    public String getModContainerClass() { return null; }
+    public void injectData(Map<String, Object> data)
+    {
+    }
 
     @Override
-    public String getSetupClass() { return null; }
-
-    @Override
-    public void injectData(Map<String, Object> data) {}
-
-    @Override
-    public String getAccessTransformerClass() { return null; }
+    public String getAccessTransformerClass()
+    {
+        return null;
+    }
 }

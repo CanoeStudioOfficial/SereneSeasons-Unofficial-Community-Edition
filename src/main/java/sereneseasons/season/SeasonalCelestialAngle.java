@@ -1,6 +1,8 @@
 package sereneseasons.season;
 
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import sereneseasons.api.config.SeasonsOption;
 import sereneseasons.api.config.SyncedConfig;
 import sereneseasons.api.season.ISeasonState;
@@ -33,6 +35,16 @@ public final class SeasonalCelestialAngle
         return season == null
                 ? calculateVanilla(worldTime, partialTicks)
                 : calculate(season, worldTime, partialTicks);
+    }
+
+    public static float calculateForWorld(World world, float partialTicks)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return world.provider.calculateCelestialAngle(world.getWorldTime(), partialTicks);
+        }
+
+        return calculate(world, world.getWorldTime(), partialTicks);
     }
 
     /**
@@ -90,6 +102,28 @@ public final class SeasonalCelestialAngle
     public static float applyStarBrightness(World world, float brightness)
     {
         return getSeason(world) == Season.WINTER ? brightness * 1.25F : brightness;
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static float applySunBrightnessForWorld(World world, float partialTicks)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return world.getSunBrightnessBody(partialTicks);
+        }
+
+        return applySunBrightness(world, world.getSunBrightnessBody(partialTicks));
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static float applyStarBrightnessForWorld(World world, float partialTicks)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return world.getStarBrightnessBody(partialTicks);
+        }
+
+        return applyStarBrightness(world, world.getStarBrightnessBody(partialTicks));
     }
 
     private static Season getSeason(World world)

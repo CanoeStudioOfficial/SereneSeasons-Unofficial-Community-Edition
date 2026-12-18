@@ -33,6 +33,16 @@ public class SeasonASMHelper
 
 
 
+    public static boolean canSnowAtInSeason(World world, BlockPos pos, boolean checkLight)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return world.provider.canSnowAt(pos, checkLight);
+        }
+
+        return canSnowAtInSeason(world, pos, checkLight, SeasonHelper.getSeasonState(world));
+    }
+
     public static boolean canSnowAtInSeason(World world, BlockPos pos, boolean checkLight, @Nullable ISeasonState seasonState)
     {
         return canSnowAtInSeason(world, pos, checkLight, seasonState, false);
@@ -87,6 +97,16 @@ public class SeasonASMHelper
         }
 
         return true;
+    }
+
+    public static boolean canBlockFreezeInSeason(World world, BlockPos pos, boolean noWaterAdj)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return world.provider.canBlockFreeze(pos, noWaterAdj);
+        }
+
+        return canBlockFreezeInSeason(world, pos, noWaterAdj, SeasonHelper.getSeasonState(world));
     }
 
     public static boolean canBlockFreezeInSeason(World world, BlockPos pos, boolean noWaterAdj, @Nullable ISeasonState seasonState)
@@ -150,6 +170,23 @@ public class SeasonASMHelper
 
             return false;
         }
+    }
+
+    public static boolean isRainingAtInSeason(World world, BlockPos pos)
+    {
+        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            Biome biome = world.getBiome(pos);
+
+            if (biome.getEnableSnow())
+            {
+                return false;
+            }
+
+            return world.canSnowAt(pos, false) ? false : biome.canRain();
+        }
+
+        return isRainingAtInSeason(world, pos, SeasonHelper.getSeasonState(world));
     }
 
     public static boolean isRainingAtInSeason(World world, BlockPos pos, ISeasonState seasonState)
