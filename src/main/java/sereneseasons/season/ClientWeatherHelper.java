@@ -38,4 +38,14 @@ public final class ClientWeatherHelper
         World world = Minecraft.getMinecraft().world;
         return world == null ? biome.getTemperature(pos) : SeasonASMHelper.getFloatTemperature(world, biome, pos);
     }
+
+    public static boolean shouldAllowPrecipitation(World world, Biome biome)
+    {
+        if (world == null || biome == null)
+        {
+            return biome == null || biome.canRain() || biome.getEnableSnow();
+        }
+
+        return SeasonASMHelper.shouldHaveRain(world, biome) || SeasonASMHelper.shouldHaveSnow(world, biome);
+    }
 }
