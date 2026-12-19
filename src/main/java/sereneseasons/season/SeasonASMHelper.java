@@ -20,6 +20,7 @@ import sereneseasons.api.season.ISeasonState;
 import sereneseasons.api.season.Season;
 import sereneseasons.api.season.Season.SubSeason;
 import sereneseasons.api.season.SeasonHelper;
+import sereneseasons.api.season.WeatherHooks;
 import sereneseasons.config.BiomeConfig;
 import sereneseasons.config.SeasonsConfig;
 import sereneseasons.init.ModConfig;
@@ -174,40 +175,22 @@ public class SeasonASMHelper
 
     public static boolean isRainingAtInSeason(World world, BlockPos pos)
     {
-        if (!SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
-        {
-            Biome biome = world.getBiome(pos);
-
-            if (biome.getEnableSnow())
-            {
-                return false;
-            }
-
-            return world.canSnowAt(pos, false) ? false : biome.canRain();
-        }
-
         return isRainingAtInSeason(world, pos, SeasonHelper.getSeasonState(world));
     }
 
     public static boolean isRainingAtInSeason(World world, BlockPos pos, ISeasonState seasonState)
     {
         Biome biome = world.getBiome(pos);
+        Boolean override = WeatherHooks.getPrecipitationOverride(world, biome, pos, seasonState);
 
-        if (BiomeConfig.usesTropicalSeasons(biome) && BiomeConfig.enablesSeasonalEffects(biome) && SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        if (override != null)
         {
-            Season.TropicalSeason tropicalSeason = seasonState.getTropicalSeason();
+            return override;
+        }
 
-            switch (tropicalSeason)
-            {
-                case MID_DRY:
-                    return false;
-
-                case MID_WET:
-                    return true;
-
-                default:
-                    return biome.canRain();
-            }
+        if (isDryTropicalSeason(world, biome, seasonState))
+        {
+            return false;
         }
 
         if (biome.getEnableSnow() || world.canSnowAt(pos, false))
@@ -276,21 +259,17 @@ public class SeasonASMHelper
 
     public static boolean shouldRenderRainSnow(World world, Biome biome)
     {
-        if (BiomeConfig.usesTropicalSeasons(biome) && BiomeConfig.enablesSeasonalEffects(biome) && SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        ISeasonState seasonState = SeasonHelper.getSeasonState(world);
+        Boolean override = WeatherHooks.getPrecipitationOverride(world, biome, null, seasonState);
+
+        if (override != null)
         {
-            Season.TropicalSeason tropicalSeason = SeasonHelper.getSeasonState(world).getTropicalSeason();
+            return override;
+        }
 
-            switch (tropicalSeason)
-            {
-                case MID_DRY:
-                    return false;
-
-                case MID_WET:
-                    return true;
-
-                default:
-                    return biome.canRain() || biome.getEnableSnow();
-            }
+        if (isDryTropicalSeason(world, biome, seasonState))
+        {
+            return false;
         }
 
         return biome.canRain() || biome.getEnableSnow();
@@ -298,24 +277,41 @@ public class SeasonASMHelper
 
     public static boolean shouldAddRainParticles(World world, Biome biome)
     {
-        if (BiomeConfig.usesTropicalSeasons(biome) && BiomeConfig.enablesSeasonalEffects(biome) && SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        ISeasonState seasonState = SeasonHelper.getSeasonState(world);
+        Boolean override = WeatherHooks.getPrecipitationOverride(world, biome, null, seasonState);
+
+        if (override != null)
         {
-            Season.TropicalSeason tropicalSeason = SeasonHelper.getSeasonState(world).getTropicalSeason();
+            return override;
+        }
 
-            switch (tropicalSeason)
-            {
-                case MID_DRY:
-                    return false;
-
-                case MID_WET:
-                    return true;
-
-                default:
-                    return biome.canRain();
-            }
+        if (isDryTropicalSeason(world, biome, seasonState))
+        {
+            return false;
         }
 
         return biome.canRain();
+    }
+
+    private static boolean isDryTropicalSeason(World world, Biome biome, ISeasonState seasonState)
+    {
+        if (!BiomeConfig.usesTropicalSeasons(biome) || !BiomeConfig.enablesSeasonalEffects(biome) || !SeasonsConfig.isDimensionWhitelisted(world.provider.getDimension()))
+        {
+            return false;
+        }
+
+        Season.TropicalSeason tropicalSeason = seasonState.getTropicalSeason();
+
+        switch (tropicalSeason)
+        {
+            case EARLY_DRY:
+            case MID_DRY:
+            case LATE_DRY:
+                return true;
+
+            default:
+                return false;
+        }
     }
 
 
