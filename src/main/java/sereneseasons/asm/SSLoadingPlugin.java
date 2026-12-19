@@ -17,7 +17,7 @@ public class SSLoadingPlugin implements IFMLLoadingPlugin
     @Override
     public String[] getASMTransformerClass()
     {
-        return new String[] { "sereneseasons.asm.transformer.SSEntityRendererTransformer", "sereneseasons.asm.transformer.WorldTransformer" };
+        return new String[] { "sereneseasons.asm.transformer.SSEntityRendererTransformer", "sereneseasons.asm.transformer.ActiniumWeatherTransformer", "sereneseasons.asm.transformer.WorldTransformer" };
     }
 
     @Override

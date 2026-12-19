@@ -188,7 +188,7 @@ public class SeasonASMHelper
             return override;
         }
 
-        if (isDryTropicalSeason(world, biome, seasonState))
+        if (isDryBiome(biome) || isDryTropicalSeason(world, biome, seasonState))
         {
             return false;
         }
@@ -267,7 +267,7 @@ public class SeasonASMHelper
             return override;
         }
 
-        if (isDryTropicalSeason(world, biome, seasonState))
+        if (isDryBiome(biome) || isDryTropicalSeason(world, biome, seasonState))
         {
             return false;
         }
@@ -275,7 +275,7 @@ public class SeasonASMHelper
         return biome.canRain() || biome.getEnableSnow();
     }
 
-    public static boolean shouldAddRainParticles(World world, Biome biome)
+    public static boolean shouldHaveRain(World world, Biome biome)
     {
         ISeasonState seasonState = SeasonHelper.getSeasonState(world);
         Boolean override = WeatherHooks.getPrecipitationOverride(world, biome, null, seasonState);
@@ -285,12 +285,40 @@ public class SeasonASMHelper
             return override;
         }
 
-        if (isDryTropicalSeason(world, biome, seasonState))
+        if (isDryBiome(biome) || isDryTropicalSeason(world, biome, seasonState))
         {
             return false;
         }
 
         return biome.canRain();
+    }
+
+    public static boolean shouldHaveSnow(World world, Biome biome)
+    {
+        ISeasonState seasonState = SeasonHelper.getSeasonState(world);
+        Boolean override = WeatherHooks.getPrecipitationOverride(world, biome, null, seasonState);
+
+        if (override != null)
+        {
+            return override;
+        }
+
+        if (isDryBiome(biome) || isDryTropicalSeason(world, biome, seasonState))
+        {
+            return false;
+        }
+
+        return biome.getEnableSnow();
+    }
+
+    public static boolean shouldAddRainParticles(World world, Biome biome)
+    {
+        return shouldHaveRain(world, biome);
+    }
+
+    private static boolean isDryBiome(Biome biome)
+    {
+        return !biome.getEnableSnow() && (!biome.canRain() || biome.getRainfall() <= 0.05F);
     }
 
     private static boolean isDryTropicalSeason(World world, Biome biome, ISeasonState seasonState)
